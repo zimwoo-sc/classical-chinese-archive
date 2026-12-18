@@ -263,7 +263,7 @@ export default function App() {
     (materials.length === 0 || ideas.length === 0)
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF7F0] text-[#23201C]">
+    <div className="flex min-h-screen flex-col bg-[#0B1220] text-[#E6ECF5]">
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -282,7 +282,7 @@ export default function App() {
       {noticeMessage && (
         <div
           role="status"
-          className="fixed right-5 bottom-5 z-40 rounded-xl border border-[#2C4A3E]/30 bg-[#2C4A3E] px-4 py-3 text-sm font-medium text-[#FAF7F0] shadow-lg"
+          className="fixed right-5 bottom-5 z-40 rounded-xl border border-[#D4A853]/40 bg-[#152238] px-4 py-3 text-sm font-medium text-[#F8FAFC] shadow-xl"
         >
           {noticeMessage}
         </div>
@@ -293,7 +293,7 @@ export default function App() {
         {dbError && (
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-xl border border-[#7A271B]/30 bg-[#FBF2F0] px-4 py-3.5 text-sm text-[#7A271B]"
+            className="flex items-start gap-3 rounded-xl border border-[#F87171]/35 bg-[#7F1D1D]/25 px-4 py-3.5 text-sm text-[#FCA5A5]"
           >
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
             <p>{dbError}</p>
@@ -302,14 +302,14 @@ export default function App() {
 
         {/* 관리자 첫 접속 시 샘플 데이터 채우기 안내 배너 */}
         {showSeedBanner && (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2C4A3E]/30 bg-[#EFF5F2] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#34D399]/30 bg-[#10B981]/10 px-5 py-4">
             <div className="flex items-start gap-3">
-              <Database className="mt-0.5 h-5 w-5 shrink-0 text-[#2C4A3E]" />
+              <Database className="mt-0.5 h-5 w-5 shrink-0 text-[#34D399]" />
               <div>
-                <p className="text-sm font-bold text-[#1F362D]">
+                <p className="text-sm font-bold text-[#ECFDF5]">
                   비어 있는 아카이브에 초기 샘플 데이터를 채울 수 있습니다
                 </p>
-                <p className="mt-0.5 text-xs text-[#3C5B4E]">
+                <p className="mt-0.5 text-xs text-[#A7F3D0]/85">
                   버튼을 한 번 누르면 한문학 논문·번역·강연 자료와 콘텐츠 아이디어 샘플이 Firestore에 저장됩니다.
                 </p>
               </div>
@@ -319,7 +319,7 @@ export default function App() {
               type="button"
               onClick={handleSeedSampleData}
               disabled={isSeeding}
-              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#2C4A3E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#223B31] disabled:opacity-60 cursor-pointer"
+              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#10B981] px-4 py-2 text-xs font-semibold text-[#052E16] shadow-xs transition hover:bg-[#34D399] disabled:opacity-60 cursor-pointer"
             >
               <Database className="h-4 w-4" />
               <span>{isSeeding ? '채우는 중...' : '샘플 데이터 채우기'}</span>
@@ -351,8 +351,8 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-[#E6DEC9] bg-[#F5F0E5] py-6 text-center text-xs text-[#70675B]">
-        <p className="font-serif-kr font-medium text-[#4D453B]">
+      <footer className="border-t border-[#1E2B45] bg-[#0F172A] py-6 text-center text-xs text-[#94A3B8]">
+        <p className="font-serif-kr font-medium text-[#CBD5E1]">
           한문학 연구 아카이브 · 漢文學 研究 아카이브
         </p>
         <p className="mt-1">

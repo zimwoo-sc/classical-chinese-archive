@@ -16,16 +16,16 @@ import {
 } from '../data/sampleData'
 
 const CATEGORY_BADGE_STYLES = {
-  강의안: 'border-[#2C4A3E]/25 bg-[#EFF5F2] text-[#2C4A3E]',
-  칼럼: 'border-[#7A271B]/25 bg-[#FBF2F0] text-[#7A271B]',
-  '유튜브·카드뉴스': 'border-[#8C6226]/25 bg-[#FBF6EC] text-[#7A531C]',
-  '기타 초고': 'border-[#57534E]/25 bg-[#F5F4F1] text-[#44403C]',
+  강의안: 'border-[#34D399]/30 bg-[#10B981]/12 text-[#6EE7B7]',
+  칼럼: 'border-[#D4A853]/35 bg-[#D4A853]/12 text-[#F3CF82]',
+  '유튜브·카드뉴스': 'border-[#60A5FA]/30 bg-[#3B82F6]/12 text-[#93C5FD]',
+  '기타 초고': 'border-[#94A3B8]/30 bg-[#64748B]/15 text-[#CBD5E1]',
 }
 
 const STATUS_BADGE_STYLES = {
-  아이디어: 'bg-[#F3EFE4] text-[#665C4E]',
-  '초고 작성 중': 'bg-[#E9F1EE] text-[#285242]',
-  '검토 완료': 'bg-[#F7EBE8] text-[#7A271B]',
+  아이디어: 'bg-[#182640] text-[#CBD5E1]',
+  '초고 작성 중': 'bg-[#10B981]/15 text-[#6EE7B7]',
+  '검토 완료': 'bg-[#D4A853]/20 text-[#F3CF82]',
 }
 
 const EMPTY_FORM = {
@@ -37,7 +37,7 @@ const EMPTY_FORM = {
   content: '',
 }
 
-// 콘텐츠 아이디어·초고 탭: 일반 방문자는 열람·검색만 가능, 관리자는 작성·수정·삭제 가능
+// 콘텐츠 아이디어·초고 탭 (다크 네이비 테마)
 export default function IdeaSection({
   ideas,
   isLoading,
@@ -157,13 +157,13 @@ export default function IdeaSection({
   return (
     <section aria-label="콘텐츠 아이디어와 초고" className="space-y-6">
       {/* 상단 안내 및 관리자 작성 버튼 바 */}
-      <div className="rounded-xl border border-[#E4DCC9] bg-white p-5 shadow-2xs">
+      <div className="rounded-xl border border-[#22314C] bg-[#111B2E] p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="font-serif-kr text-lg font-bold text-[#1F1C18]">
+            <h2 className="font-serif-kr text-lg font-bold text-[#F8FAFC]">
               콘텐츠 아이디어 · 초고 작업실
             </h2>
-            <p className="mt-0.5 text-sm text-[#6B6256]">
+            <p className="mt-0.5 text-sm text-[#94A3B8]">
               강의안, 기고 칼럼, 유튜브·카드뉴스 기획안을 열람하고 관리할 수 있습니다.
             </p>
           </div>
@@ -172,7 +172,7 @@ export default function IdeaSection({
             <button
               type="button"
               onClick={isFormOpen && !editingId ? handleCloseForm : handleOpenCreateForm}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#2C4A3E] px-4 py-2.5 text-sm font-semibold text-[#FAF7F0] shadow-xs transition hover:bg-[#223B31] cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>새 아이디어·초고 작성</span>
@@ -181,7 +181,7 @@ export default function IdeaSection({
         </div>
 
         {/* 형식 필터 */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#EFE9DB] pt-4">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#1E2B45] pt-4">
           <div className="flex flex-wrap items-center gap-2">
             {['전체', ...IDEA_CATEGORIES].map((category) => (
               <button
@@ -190,8 +190,8 @@ export default function IdeaSection({
                 onClick={() => setSelectedCategory(category)}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                   selectedCategory === category
-                    ? 'bg-[#2C4A3E] text-[#FAF7F0]'
-                    : 'bg-[#F3EFE4] text-[#574E43] hover:bg-[#E7E0CF]'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'bg-[#17243D] text-[#CBD5E1] hover:bg-[#203254]'
                 }`}
               >
                 {category}
@@ -199,8 +199,8 @@ export default function IdeaSection({
             ))}
           </div>
 
-          <span className="text-xs font-medium text-[#5A5146]">
-            표시된 글 <strong className="text-[#2C4A3E]">{filteredIdeas.length}</strong>건
+          <span className="text-xs font-medium text-[#CBD5E1]">
+            표시된 글 <strong className="text-[#60A5FA]">{filteredIdeas.length}</strong>건
           </span>
         </div>
       </div>
@@ -209,17 +209,17 @@ export default function IdeaSection({
       {isAdmin && isFormOpen && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl border-2 border-[#2C4A3E]/30 bg-[#FCFBF7] p-6 shadow-sm"
+          className="rounded-xl border border-[#3B82F6]/45 bg-[#121E34] p-6 shadow-md"
         >
-          <div className="flex items-center justify-between border-b border-[#E5DEC9] pb-3">
-            <h3 className="font-serif-kr text-base font-bold text-[#1F1C18]">
+          <div className="flex items-center justify-between border-b border-[#22314C] pb-3">
+            <h3 className="font-serif-kr text-base font-bold text-[#F8FAFC]">
               {editingId ? '아이디어·초고 수정하기' : '새 아이디어·초고 작성하기'}
             </h3>
             <button
               type="button"
               onClick={handleCloseForm}
               aria-label="작성 폼 닫기"
-              className="rounded-lg p-1 text-[#7D7366] hover:bg-[#EFE9DB] hover:text-[#23201C] cursor-pointer"
+              className="rounded-lg p-1 text-[#94A3B8] hover:bg-[#1E2E4A] hover:text-white cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -228,7 +228,7 @@ export default function IdeaSection({
           {formError && (
             <p
               role="alert"
-              className="mt-4 rounded-lg border border-[#7A271B]/30 bg-[#FBF2F0] px-3.5 py-2 text-sm font-medium text-[#7A271B]"
+              className="mt-4 rounded-lg border border-[#F87171]/35 bg-[#7F1D1D]/30 px-3.5 py-2 text-sm font-medium text-[#FCA5A5]"
             >
               {formError}
             </p>
@@ -238,9 +238,9 @@ export default function IdeaSection({
             <div className="sm:col-span-2">
               <label
                 htmlFor="idea-title"
-                className="block text-xs font-semibold text-[#4D453B]"
+                className="block text-xs font-semibold text-[#CBD5E1]"
               >
-                제목 <span className="text-[#7A271B]">*</span>
+                제목 <span className="text-[#F59E0B]">*</span>
               </label>
               <input
                 id="idea-title"
@@ -250,14 +250,14 @@ export default function IdeaSection({
                   setFormState((prev) => ({ ...prev, title: e.target.value }))
                 }
                 placeholder="예: 고전 산문에서 배우는 간결한 글쓰기 비결"
-                className="mt-1.5 w-full rounded-lg border border-[#D8CEB8] bg-white px-3.5 py-2 text-sm text-[#23201C] focus:border-[#2C4A3E] focus:ring-2 focus:ring-[#2C4A3E]/15 focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-[#293B5C] bg-[#0B1220] px-3.5 py-2 text-sm text-[#F1F5F9] placeholder:text-[#64748B] focus:border-[#3B82F6] focus:ring-2 focus:ring-[#3B82F6]/20 focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="idea-category"
-                className="block text-xs font-semibold text-[#4D453B]"
+                className="block text-xs font-semibold text-[#CBD5E1]"
               >
                 콘텐츠 분류
               </label>
@@ -267,7 +267,7 @@ export default function IdeaSection({
                 onChange={(e) =>
                   setFormState((prev) => ({ ...prev, category: e.target.value }))
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#D8CEB8] bg-white px-3 py-2 text-sm text-[#23201C] focus:border-[#2C4A3E] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-[#293B5C] bg-[#0B1220] px-3 py-2 text-sm text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-none"
               >
                 {IDEA_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -280,7 +280,7 @@ export default function IdeaSection({
             <div>
               <label
                 htmlFor="idea-status"
-                className="block text-xs font-semibold text-[#4D453B]"
+                className="block text-xs font-semibold text-[#CBD5E1]"
               >
                 진행 상태
               </label>
@@ -290,7 +290,7 @@ export default function IdeaSection({
                 onChange={(e) =>
                   setFormState((prev) => ({ ...prev, status: e.target.value }))
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#D8CEB8] bg-white px-3 py-2 text-sm text-[#23201C] focus:border-[#2C4A3E] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-[#293B5C] bg-[#0B1220] px-3 py-2 text-sm text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-none"
               >
                 {IDEA_STATUSES.map((status) => (
                   <option key={status} value={status}>
@@ -303,7 +303,7 @@ export default function IdeaSection({
             <div>
               <label
                 htmlFor="idea-audience"
-                className="block text-xs font-semibold text-[#4D453B]"
+                className="block text-xs font-semibold text-[#CBD5E1]"
               >
                 대상 독자·활용처
               </label>
@@ -318,14 +318,14 @@ export default function IdeaSection({
                   }))
                 }
                 placeholder="예: 학부 교양 수강생, 신문 칼럼 독자"
-                className="mt-1.5 w-full rounded-lg border border-[#D8CEB8] bg-white px-3.5 py-2 text-sm text-[#23201C] focus:border-[#2C4A3E] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-[#293B5C] bg-[#0B1220] px-3.5 py-2 text-sm text-[#F1F5F9] placeholder:text-[#64748B] focus:border-[#3B82F6] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="idea-tags"
-                className="block text-xs font-semibold text-[#4D453B]"
+                className="block text-xs font-semibold text-[#CBD5E1]"
               >
                 태그 (쉼표로 구분)
               </label>
@@ -337,16 +337,16 @@ export default function IdeaSection({
                   setFormState((prev) => ({ ...prev, tagsText: e.target.value }))
                 }
                 placeholder="예: 박지원, 한문산문, 글쓰기특강"
-                className="mt-1.5 w-full rounded-lg border border-[#D8CEB8] bg-white px-3.5 py-2 text-sm text-[#23201C] focus:border-[#2C4A3E] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-[#293B5C] bg-[#0B1220] px-3.5 py-2 text-sm text-[#F1F5F9] placeholder:text-[#64748B] focus:border-[#3B82F6] focus:outline-none"
               />
             </div>
 
             <div className="sm:col-span-2">
               <label
                 htmlFor="idea-content"
-                className="block text-xs font-semibold text-[#4D453B]"
+                className="block text-xs font-semibold text-[#CBD5E1]"
               >
-                핵심 아이디어 · 초고 내용 (텍스트/마크다운) <span className="text-[#7A271B]">*</span>
+                핵심 아이디어 · 초고 내용 (텍스트/마크다운) <span className="text-[#F59E0B]">*</span>
               </label>
               <textarea
                 id="idea-content"
@@ -356,7 +356,7 @@ export default function IdeaSection({
                   setFormState((prev) => ({ ...prev, content: e.target.value }))
                 }
                 placeholder="강의 구성안, 칼럼의 핵심 메시지, 영상 도입부 문구 등을 자유롭게 적어 주세요."
-                className="mt-1.5 w-full rounded-lg border border-[#D8CEB8] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#23201C] focus:border-[#2C4A3E] focus:ring-2 focus:ring-[#2C4A3E]/15 focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-[#293B5C] bg-[#0B1220] px-3.5 py-2.5 text-sm leading-relaxed text-[#F1F5F9] placeholder:text-[#64748B] focus:border-[#3B82F6] focus:ring-2 focus:ring-[#3B82F6]/20 focus:outline-none"
               />
             </div>
           </div>
@@ -365,14 +365,14 @@ export default function IdeaSection({
             <button
               type="button"
               onClick={handleCloseForm}
-              className="rounded-lg border border-[#D4C9B2] bg-white px-4 py-2 text-sm font-medium text-[#52493E] transition hover:bg-[#F3EFE4] cursor-pointer"
+              className="rounded-lg border border-[#2B3D5E] bg-[#16233B] px-4 py-2 text-sm font-medium text-[#CBD5E1] transition hover:bg-[#1E2F4D] cursor-pointer"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2C4A3E] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#223B31] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#1D4ED8] disabled:opacity-60 cursor-pointer"
             >
               <Check className="h-4 w-4" />
               <span>
@@ -389,16 +389,16 @@ export default function IdeaSection({
 
       {/* 아이디어·초고 카드 목록 */}
       {isLoading ? (
-        <div className="rounded-xl border border-[#E4DCC9] bg-white px-6 py-14 text-center text-sm text-[#6E6559]">
+        <div className="rounded-xl border border-[#22314C] bg-[#111B2E] px-6 py-14 text-center text-sm text-[#94A3B8]">
           아이디어·초고 목록을 불러오는 중입니다...
         </div>
       ) : filteredIdeas.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#D6CCB6] bg-white/80 px-6 py-14 text-center">
-          <Lightbulb className="mx-auto h-10 w-10 text-[#B4A995]" />
-          <p className="font-serif-kr mt-3 text-base font-semibold text-[#3C352E]">
+        <div className="rounded-xl border border-dashed border-[#2A3B5C] bg-[#111B2E]/70 px-6 py-14 text-center">
+          <Lightbulb className="mx-auto h-10 w-10 text-[#64748B]" />
+          <p className="font-serif-kr mt-3 text-base font-semibold text-[#E2E8F0]">
             표시할 아이디어·초고가 없습니다.
           </p>
-          <p className="mt-1 text-sm text-[#766C5F]">
+          <p className="mt-1 text-sm text-[#94A3B8]">
             {ideas.length === 0
               ? isAdmin
                 ? '상단의 [샘플 데이터 채우기] 또는 [새 아이디어·초고 작성] 버튼으로 첫 글을 기록해 보세요.'
@@ -420,7 +420,7 @@ export default function IdeaSection({
             return (
               <article
                 key={idea.id}
-                className="rounded-xl border border-[#E4DCC9] bg-white p-6 shadow-2xs transition hover:border-[#CBBFA6]"
+                className="rounded-xl border border-[#22314C] bg-[#111B2E] p-6 shadow-sm transition hover:border-[#3A527D]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
@@ -437,33 +437,33 @@ export default function IdeaSection({
                       </span>
                     )}
                     {idea.targetAudience && (
-                      <span className="inline-flex items-center gap-1 text-xs text-[#6E6559]">
+                      <span className="inline-flex items-center gap-1 text-xs text-[#94A3B8]">
                         <Users className="h-3.5 w-3.5" />
                         {idea.targetAudience}
                       </span>
                     )}
                   </div>
 
-                  <time className="inline-flex items-center gap-1 text-xs text-[#7D7366]">
+                  <time className="inline-flex items-center gap-1 text-xs text-[#94A3B8]">
                     <Calendar className="h-3.5 w-3.5" />
                     수정일 {updatedLabel}
                   </time>
                 </div>
 
-                <h3 className="font-serif-kr mt-3 text-lg font-bold text-[#1F1C18]">
+                <h3 className="font-serif-kr mt-3 text-lg font-bold text-[#F8FAFC]">
                   {idea.title}
                 </h3>
 
-                <p className="mt-2.5 whitespace-pre-line rounded-lg bg-[#FAF7F0] p-4 text-sm leading-relaxed text-[#433C33]">
+                <p className="mt-2.5 whitespace-pre-line rounded-lg border border-[#1C2840] bg-[#0B1220] p-4 text-sm leading-relaxed text-[#CBD5E1]">
                   {idea.content}
                 </p>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0EAE0] pt-4">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#1E2B45] pt-4">
                   <div className="flex flex-wrap gap-1.5">
                     {(idea.tags || []).map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-full bg-[#F3EFE4] px-2.5 py-0.5 text-xs text-[#5E5448]"
+                        className="rounded-full bg-[#182640] px-2.5 py-0.5 text-xs text-[#94A3B8]"
                       >
                         #{tag}
                       </span>
@@ -476,7 +476,7 @@ export default function IdeaSection({
                       <button
                         type="button"
                         onClick={() => handleOpenEditForm(idea)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#D8CEB8] bg-white px-3 py-1.5 text-xs font-medium text-[#4A4238] transition hover:bg-[#F3EFE4] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#2B3D5E] bg-[#16233B] px-3 py-1.5 text-xs font-medium text-[#CBD5E1] transition hover:bg-[#203254] hover:text-white cursor-pointer"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                         <span>수정</span>
@@ -491,14 +491,14 @@ export default function IdeaSection({
                               setConfirmDeleteId(null)
                               if (editingId === idea.id) handleCloseForm()
                             }}
-                            className="rounded-lg bg-[#7A271B] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#611D14] cursor-pointer"
+                            className="rounded-lg bg-[#DC2626] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#B91C1C] cursor-pointer"
                           >
                             삭제 확인
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="rounded-lg border border-[#D8CEB8] px-2.5 py-1.5 text-xs text-[#63594D] hover:bg-[#F3EFE4] cursor-pointer"
+                            className="rounded-lg border border-[#2B3D5E] px-2.5 py-1.5 text-xs text-[#CBD5E1] hover:bg-[#1E2E4A] cursor-pointer"
                           >
                             취소
                           </button>
@@ -507,7 +507,7 @@ export default function IdeaSection({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(idea.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#E5C9C4] bg-[#FCF6F5] px-3 py-1.5 text-xs font-medium text-[#7A271B] transition hover:bg-[#F6E4E1] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#F87171]/30 bg-[#7F1D1D]/25 px-3 py-1.5 text-xs font-medium text-[#FCA5A5] transition hover:bg-[#991B1B]/40 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>삭제</span>
