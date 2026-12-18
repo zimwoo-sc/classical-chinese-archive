@@ -1,10 +1,51 @@
-// 한문학 연구 아카이브 초기 샘플 데이터 및 날짜 변환 유틸리티
+// 조선후기 야담 문학 연구 아카이브 분류 상수, 샘플 데이터 및 날짜 유틸리티
 
-export const RESEARCH_CATEGORIES = ['전체', '논문', '고전 번역', '강연 자료']
+export const MATERIAL_CATEGORIES = [
+  '전체',
+  '논문',
+  '저서',
+  '번역서',
+  '웹사이트',
+  '칼럼',
+  '신문기사',
+  '기타',
+]
+
+export const MATERIAL_REGIONS = [
+  '전체',
+  '한국',
+  '일본',
+  '중국',
+  '영미권',
+  '유럽',
+  '기타',
+]
+
+export const MATERIAL_LANGUAGES = [
+  '전체',
+  '한국어',
+  '영어',
+  '일본어',
+  '중국어',
+  '기타',
+]
 
 export const IDEA_CATEGORIES = ['강의안', '칼럼', '유튜브·카드뉴스', '기타 초고']
 
 export const IDEA_STATUSES = ['아이디어', '초고 작성 중', '검토 완료']
+
+// Firestore Timestamp 또는 문자열 날짜를 밀리초(정렬용)로 변환
+export function getTimestampMillis(value) {
+  if (!value) return Date.now()
+  if (typeof value?.toMillis === 'function') return value.toMillis()
+  if (typeof value?.toDate === 'function') return value.toDate().getTime()
+  if (value instanceof Date) return value.getTime()
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value)
+    return Number.isNaN(parsed) ? 0 : parsed
+  }
+  return 0
+}
 
 // Firestore Timestamp 또는 문자열 날짜를 YYYY-MM-DD 형식으로 안전하게 변환
 export function formatDateValue(value) {
@@ -24,58 +65,105 @@ export function formatDateValue(value) {
 export const SAMPLE_MATERIALS = [
   {
     category: '논문',
-    title: '조선 후기 야담집에 나타난 지식인의 자의식과 해학',
+    author: '한국 한문학 연구회',
+    countryOrRegion: '한국',
+    language: '한국어',
+    publicationYear: '2025',
     source: '『한문학보』 제48집',
+    title: '조선 후기 야담집에 나타난 지식인의 자의식과 해학',
     summary:
-      '『어우야담』과 『청구야담』에 수록된 몰락 양반 일화를 중심으로, 조선 후기 사대부 계층이 겪은 신분적 균열과 이를 웃음으로 승화한 서사 전략을 분석한 논문입니다.',
-    tags: ['조선후기', '야담', '지식인', '어우야담'],
+      '『어우야담』과 『청구야담』에 수록된 몰락 양반 일화를 중심으로, 조선 후기 사대부 계층이 겪은 신분적 균열과 이를 웃음으로 승화한 서사 전략을 분석한 연구 논문입니다.',
+    excerptText:
+      '조선 후기 야담 속 지식인들은 스스로의 궁핍과 좌절을 엄숙하게 은폐하기보다, 오히려 한바탕 웃음과 자기 풍자의 대상으로 끌어내어 시대의 균열을 증언하였다.',
+    tags: ['어우야담', '청구야담', '지식인', '해학'],
     externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
     linkLabel: 'KCI 논문 원문 보기',
     dateString: '2025-11-18',
   },
   {
-    category: '고전 번역',
-    title: '연암 박지원 『열하일기』 중 〈일신수필(馹汛隨筆)〉 현대어 역주',
-    source: '한국고전번역 연구총서',
+    category: '저서',
+    author: 'Michael J. Pettid 외 (예시)',
+    countryOrRegion: '영미권',
+    language: '영어',
+    publicationYear: '2023',
+    source: '영미권 한국학 총서 (샘플)',
+    title: 'Late Chosŏn Yadam: Orality, Print, and Social Mobility',
     summary:
-      '압록강을 건너 요동 벌판에 들어서며 느낀 연암의 경이감과 문명 인식을 살려 번역하고, 한문 원문의 비유와 고사를 일반 독자도 읽기 쉽게 주석을 달아 정리했습니다.',
-    tags: ['박지원', '열하일기', '고전번역', '실학'],
-    externalUrl: 'https://db.itkc.or.kr/',
-    linkLabel: '고전종합DB 자료 보기',
-    dateString: '2025-09-05',
+      '구비 전승과 한문 필사본 문화가 교차하며 형성된 조선 후기 야담의 서사적 역동성과 신분 이동 담론을 영미권 한국학 시각에서 정리한 개론서입니다.',
+    excerptText:
+      'Yadam narratives bridged elite literary Chinese and vibrant vernacular storytelling, giving voice to merchants, women, and fallen scholars across late Choson society.',
+    tags: ['해외연구', '영미권', '구비전승', '신분이동'],
+    externalUrl: 'https://www.riss.kr/index.do',
+    linkLabel: '서지 및 도서 정보 보기',
+    dateString: '2025-08-12',
   },
   {
-    category: '강연 자료',
-    title: '한시(漢詩)의 대우법(對偶法)과 정서적 울림: 퇴계와 다산의 시',
-    source: '인문고전 시민강좌 특별 강연록',
+    category: '번역서',
+    author: '유몽인 저 · 야담번역연구모임 역',
+    countryOrRegion: '한국',
+    language: '한국어',
+    publicationYear: '2024',
+    source: '고전문학 역주 총서',
+    title: '신편 완역 『어우야담』: 17세기 조선의 풍속과 기이한 인물들',
     summary:
-      '칠언율시와 오언율시에서 자연의 경물과 시인의 내면이 대칭을 이루며 깊은 여운을 만들어 내는 원리를 실제 한시 작품 6편과 함께 해설한 강의안입니다.',
-    tags: ['한시', '대우법', '퇴계이황', '정약용'],
-    externalUrl: 'https://www.riss.kr/index.do',
-    linkLabel: '강연 참고 자료 보기',
-    dateString: '2025-06-22',
+      '유몽인의 『어우야담』을 선본 대교를 거쳐 현대어로 완역하고, 야담 속 실존 인물·지명·고사(故事)에 대한 상세한 역주를 덧붙인 번역서입니다.',
+    excerptText:
+      '유몽인은 세속의 기이한 일과 항간의 우스갯소리까지 버리지 않고 기록함으로써, 정사가 담아내지 못한 17세기 조선 사회의 생생한 표정을 남겼다.',
+    tags: ['어우야담', '유몽인', '역주', '번역서'],
+    externalUrl: 'https://db.itkc.or.kr/',
+    linkLabel: '고전번역 자료 보기',
+    dateString: '2025-05-20',
   },
   {
     category: '논문',
-    title: '다산 정약용 『목민심서』의 위민(爲民) 정신과 공직 윤리',
-    source: '『다산학』 제44호',
+    author: '야마다 다케시 (예시)',
+    countryOrRegion: '일본',
+    language: '일본어',
+    publicationYear: '2024',
+    source: '『朝鮮学報』 (샘플)',
+    title: '朝鮮後期野談集における都市空間と庶民の表象',
     summary:
-      '목민관의 청렴(淸廉)과 애민(愛民)을 규정한 『목민심서』 〈율기육조〉의 조목들을 오늘날의 공공 행정 윤리 및 리더십 담론과 연결하여 재해석한 연구입니다.',
-    tags: ['정약용', '목민심서', '실학', '공직윤리'],
-    externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
-    linkLabel: '학술지 원문 보기',
-    dateString: '2025-03-10',
+      '18~19세기 한양 시전(市廛)과 여항 공간이 야담집 서사 속에서 어떻게 역동적인 삶의 무대로 재현되는지 일본 내 조선학 연구 관점에서 고찰한 논문입니다.',
+    excerptText:
+      '18世紀以降の野談集においては、漢陽の市井空間が単なる背景ではなく、身分を超えた人間関係と欲望が交錯する舞台として描かれている。',
+    tags: ['일본연구', '도시공간', '여항', '동계야담'],
+    externalUrl: 'https://www.riss.kr/index.do',
+    linkLabel: '해외 학술 논문 검색',
+    dateString: '2025-03-14',
   },
   {
-    category: '고전 번역',
-    title: '19세기 여항문인(閭巷文人) 시사(詩社) 서문 선집 역해',
-    source: '고전문학 번역자료집',
+    category: '웹사이트',
+    author: '한국고전번역원',
+    countryOrRegion: '한국',
+    language: '한국어',
+    publicationYear: '2025',
+    source: '한국고전종합DB',
+    title: '한국고전종합DB 야담 원문·번역 통합 검색 아카이브',
     summary:
-      '조선 후기 중인 출신 문인들이 결성한 송석원시사(松石園詩社) 관련 서문과 기문을 완역하고, 신분의 제약을 넘어 예술적 연대를 추구했던 문학사를 조명했습니다.',
-    tags: ['여항문인', '시사', '조선후기', '고전번역'],
+      '『어우야담』, 『청구야담』, 『동야휘집』 등 주요 한문 야담 문헌의 원문 이미지, 교감 텍스트, 국역본을 무료로 대조 열람할 수 있는 대표 디지털 아카이브입니다.',
+    excerptText:
+      '한문 원문과 국역문을 나란히 대조하며 이본(異本) 간 표기 차이와 인물 색인을 추적할 수 있어 야담 기초 연구의 필수 데이터베이스로 활용됩니다.',
+    tags: ['디지털아카이브', '원문DB', '동야휘집', '이본대조'],
     externalUrl: 'https://db.itkc.or.kr/',
-    linkLabel: '원문 및 해제 보기',
-    dateString: '2024-12-14',
+    linkLabel: '한국고전종합DB 바로가기',
+    dateString: '2025-01-10',
+  },
+  {
+    category: '신문기사',
+    author: '인문고전 기획팀',
+    countryOrRegion: '한국',
+    language: '한국어',
+    publicationYear: '2025',
+    source: '주간 인문칼럼 (샘플)',
+    title: '조선 후기 야담의 여성 인물들: 운명을 개척한 지혜의 서사',
+    summary:
+      '수동적인 희생자에 머물지 않고 지략과 언변으로 위기를 돌파한 야담 속 여성 인물들의 사례를 대중 독자의 눈높이로 소개한 신문 기획 기사입니다.',
+    excerptText:
+      '청구야담과 계서야담에 등장하는 평민 여성과 기생 인물들은 기존 예법의 틀을 재치 있게 비틀며 당대 사회의 모순을 날카롭게 비추었다.',
+    tags: ['여성서사', '계서야담', '대중칼럼', '신문기사'],
+    externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
+    linkLabel: '관련 기사·자료 보기',
+    dateString: '2024-12-08',
   },
 ]
 
@@ -83,31 +171,31 @@ export const SAMPLE_IDEAS = [
   {
     category: '강의안',
     status: '초고 작성 중',
-    title: '교양 한문 특강: 「맹자」의 호연지기(浩然之氣)와 오늘날의 용기',
-    targetAudience: '학부 교양 수강생 (1~2학년)',
+    title: '대학원 세미나: 「어우야담」과 17세기 야담 서사의 전환점',
+    targetAudience: '한문학과 대학원생',
     content:
-      '1교시: 맹자 〈공손추 상〉 원문 구절을 소리 내어 읽고, "기(氣)"가 단순한 기분이 아니라 도덕적 실천에서 쌓이는 당당함임을 설명.\n2교시: 일상에서 마주하는 작은 불의 앞에서 눈치 보지 않고 목소리를 낸 사례를 학생들과 토론.',
-    tags: ['맹자', '호연지기', '교양강의'],
+      '1부: 필기(筆記)에서 야담집으로 넘어가는 서사 양식의 변화 점검.\n2부: 『어우야담』과 『청구야담』의 동일 화소(話素) 변이 양상을 비교 분석하여 발표문 주제 도출.',
+    tags: ['어우야담', '야담서사', '대학원세미나'],
     dateString: '2026-12-10',
   },
   {
     category: '칼럼',
     status: '검토 완료',
-    title: '다산이 유배지에서 아들에게 보낸 편지: 삶의 태도를 묻다',
-    targetAudience: '일간지 인문 칼럼 독자',
+    title: '야담이 들려주는 조선 후기 한양 골목의 경제사와 인간 군상',
+    targetAudience: '인문 교양지 독자',
     content:
-      '강진 유배 시절 정약용이 두 아들에게 보낸 가서(家書) 중 "폐족(廢族)일수록 독서와 예의를 놓지 말라"는 당부를 인용. 성취와 속도만을 좇는 현대 사회에서 고전이 건네는 내면의 단단함을 1,200자 분량으로 풀어내는 칼럼 초고.',
-    tags: ['정약용', '유배지편지', '인문칼럼'],
+      '시전 상인과 거간꾼, 몰락한 양반이 한양 종루 거리에서 마주치는 야담 속 장면을 통해 18세기 상업 도시의 풍경과 인간적 온기를 1,500자 내외로 풀어낸 칼럼 초고.',
+    tags: ['한양', '경제사', '야담칼럼'],
     dateString: '2026-12-04',
   },
   {
     category: '유튜브·카드뉴스',
     status: '아이디어',
-    title: '3분 만에 읽는 연암 박지원: "법고창신(法古創新)"이란 무엇인가',
-    targetAudience: '2030 인문학 입문자 및 SNS 구독자',
+    title: '5분 만에 만나는 조선의 베스트셀러 이야기꾼: 「청구야담」 입문',
+    targetAudience: '일반 대중 및 학부생',
     content:
-      '[카드 1] 옛것을 본받되 새것을 창조한다?\n[카드 2] "옛글을 그대로 베끼면 앵무새에 불과하다" — 박지원의 일갈\n[카드 3] 오늘날 우리의 글쓰기와 기획에 적용하는 법고창신 3원칙',
-    tags: ['박지원', '법고창신', '카드뉴스'],
+      '[도입] 조선 시대에도 웹소설처럼 돌려 읽던 인기 이야기 모음집이 있었다?\n[본론] 『청구야담』 편찬 배경과 가장 사랑받은 에피소드 2편 소개\n[마무리] 오늘날 우리가 야담을 읽어야 하는 이유',
+    tags: ['청구야담', '대중강연', '카드뉴스'],
     dateString: '2026-11-28',
   },
 ]
