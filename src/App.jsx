@@ -20,6 +20,8 @@ import Header from './components/Header'
 import ResearchSection from './components/ResearchSection'
 import IdeaSection from './components/IdeaSection'
 import AdminDashboard from './components/AdminDashboard'
+import ApiKeyModal from './components/ApiKeyModal'
+import { getStoredGeminiKey } from './services/gemini'
 import { ADMIN_EMAIL, auth, db, googleProvider } from './firebase'
 import {
   SAMPLE_IDEAS,
@@ -67,6 +69,8 @@ export default function App() {
   const [isSyncingPapers, setIsSyncingPapers] = useState(false)
   const [noticeMessage, setNoticeMessage] = useState('')
   const patchedLegacyRef = useRef(false)
+  const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false)
+  const [hasGeminiKey, setHasGeminiKey] = useState(() => Boolean(getStoredGeminiKey()))
 
   const isAdmin = Boolean(
     user?.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
@@ -536,6 +540,11 @@ export default function App() {
     setNoticeMessage('아이디어·초고가 삭제되었습니다.')
   }
 
+  // AI 생성 패널의 참고 자료 드롭다운: 승인된 연구 자료만
+  const approvedReferenceMaterials = materials.filter(
+    (m) => (m.status || 'approved') === 'approved'
+  )
+
   const showSeedBanner =
     isAdmin &&
     !materialsLoading &&
@@ -563,6 +572,8 @@ export default function App() {
         onLogout={handleLogout}
         researchCount={approvedCount}
         ideaCount={ideas.length}
+        hasGeminiKey={hasGeminiKey}
+        onOpenApiKey={() => setIsApiKeyModalOpen(true)}
         pendingCount={pendingCount}
       />
 
@@ -668,6 +679,9 @@ export default function App() {
             onAddIdea={handleAddIdea}
             onUpdateIdea={handleUpdateIdea}
             onDeleteIdea={handleDeleteIdea}
+            referenceMaterials={approvedReferenceMaterials}
+            hasGeminiKey={hasGeminiKey}
+            onOpenApiKey={() => setIsApiKeyModalOpen(true)}
           />
         )}
 
@@ -683,6 +697,14 @@ export default function App() {
           />
         )}
       </main>
+
+      {isAdmin && (
+        <ApiKeyModal
+          isOpen={isApiKeyModalOpen}
+          onClose={() => setIsApiKeyModalOpen(false)}
+          onKeyChange={setHasGeminiKey}
+        />
+      )}
 
       <footer className="border-t border-[#D8E2EE] bg-white py-6 text-center text-xs text-[#475569]">
         <p className="font-serif-kr font-semibold text-[#1E3A5F]">

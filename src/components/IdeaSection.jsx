@@ -14,6 +14,7 @@ import {
   IDEA_STATUSES,
   formatDateValue,
 } from '../data/sampleData'
+import AiDraftPanel from './AiDraftPanel'
 
 const CATEGORY_BADGE_STYLES = {
   강의안: 'border-[#1E3A5F]/25 bg-[#EBF2FA] text-[#162B4D]',
@@ -46,6 +47,9 @@ export default function IdeaSection({
   onAddIdea,
   onUpdateIdea,
   onDeleteIdea,
+  referenceMaterials = [],
+  hasGeminiKey,
+  onOpenApiKey,
 }) {
   const [selectedCategory, setSelectedCategory] = useState('전체')
   const [isFormOpen, setIsFormOpen] = useState(false)
@@ -204,6 +208,16 @@ export default function IdeaSection({
           </span>
         </div>
       </div>
+
+      {/* 관리자 전용 AI 초고·아이디어 생성 패널 */}
+      {isAdmin && (
+        <AiDraftPanel
+          referenceMaterials={referenceMaterials}
+          hasGeminiKey={hasGeminiKey}
+          onOpenApiKey={onOpenApiKey}
+          onSave={onAddIdea}
+        />
+      )}
 
       {/* 관리자 전용 새 아이디어·초고 작성 및 수정 폼 */}
       {isAdmin && isFormOpen && (

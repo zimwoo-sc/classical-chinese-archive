@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  KeyRound,
   Lightbulb,
   LogIn,
   LogOut,
@@ -26,6 +27,8 @@ export default function Header({
   researchCount,
   ideaCount,
   pendingCount,
+  hasGeminiKey,
+  onOpenApiKey,
 }) {
   const renderRoleBadge = () => {
     if (isAdmin) {
@@ -85,6 +88,20 @@ export default function Header({
             ) : user ? (
               <>
                 {renderRoleBadge()}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={onOpenApiKey}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E3A5F]/30 bg-white px-3.5 py-2 text-xs font-semibold text-[#1E3A5F] shadow-2xs transition hover:bg-[#EBF2FA] cursor-pointer"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                    <span>API 키 설정</span>
+                    <span
+                      aria-label={hasGeminiKey ? '키 저장됨' : '키 없음'}
+                      className={`h-2 w-2 rounded-full ${hasGeminiKey ? 'bg-[#0F766E]' : 'bg-[#CBD5E1]'}`}
+                    />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={onLogout}
