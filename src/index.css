@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+/* 한문학 연구 아카이브 기본 서체 및 학술적 종이 질감 스타일 */
+@layer base {
+  body {
+    font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    background-color: #faf7f0;
+    color: #23201c;
+  }
+
+  .font-serif-kr {
+    font-family: 'Noto Serif KR', 'Batang', 'Georgia', serif;
+  }
+}
