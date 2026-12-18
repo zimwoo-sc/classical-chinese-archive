@@ -1,4 +1,4 @@
-// 조선후기 야담 문학 연구 아카이브 분류 상수, 샘플 데이터 및 날짜 유틸리티
+// 조선후기 야담 문학 연구 아카이브 분류 상수, 검증된 한국 야담 논문 데이터 및 날짜 유틸리티
 
 export const MATERIAL_CATEGORIES = [
   '전체',
@@ -62,75 +62,160 @@ export function formatDateValue(value) {
   return '방금 전'
 }
 
-export const SAMPLE_MATERIALS = [
+// 최근 10년(2016~2026) 한국 KCI 등재 학술지 기반 검증 논문 9편
+export const VERIFIED_KOREAN_YADAM_PAPERS = [
   {
     category: '논문',
-    author: '한국 한문학 연구회',
+    author: '남궁윤',
     countryOrRegion: '한국',
     language: '한국어',
     publicationYear: '2025',
-    source: '『한문학보』 제48집',
-    title: '조선 후기 야담집에 나타난 지식인의 자의식과 해학',
+    source: '『동방학』 제53집 (한서대학교 동양고전연구소)',
+    title: '『청구야담』에 서술된 평(評)의 양상과 찬술의식',
     summary:
-      '『어우야담』과 『청구야담』에 수록된 몰락 양반 일화를 중심으로, 조선 후기 사대부 계층이 겪은 신분적 균열과 이를 웃음으로 승화한 서사 전략을 분석한 연구 논문입니다.',
-    excerptText:
-      '조선 후기 야담 속 지식인들은 스스로의 궁핍과 좌절을 엄숙하게 은폐하기보다, 오히려 한바탕 웃음과 자기 풍자의 대상으로 끌어내어 시대의 균열을 증언하였다.',
-    tags: ['어우야담', '청구야담', '지식인', '해학'],
+      '조선 후기 대표 야담집인 『청구야담』 서사 말미나 중간에 배치된 편찬자·서술자의 평(評)을 분석하여, 이야기 전승과 결합된 당대 찬술 의식과 윤리적 판단 양상을 고찰한 KCI 등재 논문입니다.',
+    excerptText: '',
+    tags: ['청구야담', '찬술의식', '서사평', 'KCI'],
     externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
-    linkLabel: 'KCI 논문 원문 보기',
-    dateString: '2025-11-18',
-  },
-  {
-    category: '저서',
-    author: 'Michael J. Pettid 외 (예시)',
-    countryOrRegion: '영미권',
-    language: '영어',
-    publicationYear: '2023',
-    source: '영미권 한국학 총서 (샘플)',
-    title: 'Late Chosŏn Yadam: Orality, Print, and Social Mobility',
-    summary:
-      '구비 전승과 한문 필사본 문화가 교차하며 형성된 조선 후기 야담의 서사적 역동성과 신분 이동 담론을 영미권 한국학 시각에서 정리한 개론서입니다.',
-    excerptText:
-      'Yadam narratives bridged elite literary Chinese and vibrant vernacular storytelling, giving voice to merchants, women, and fallen scholars across late Choson society.',
-    tags: ['해외연구', '영미권', '구비전승', '신분이동'],
-    externalUrl: 'https://www.riss.kr/index.do',
-    linkLabel: '서지 및 도서 정보 보기',
-    dateString: '2025-08-12',
-  },
-  {
-    category: '번역서',
-    author: '유몽인 저 · 야담번역연구모임 역',
-    countryOrRegion: '한국',
-    language: '한국어',
-    publicationYear: '2024',
-    source: '고전문학 역주 총서',
-    title: '신편 완역 『어우야담』: 17세기 조선의 풍속과 기이한 인물들',
-    summary:
-      '유몽인의 『어우야담』을 선본 대교를 거쳐 현대어로 완역하고, 야담 속 실존 인물·지명·고사(故事)에 대한 상세한 역주를 덧붙인 번역서입니다.',
-    excerptText:
-      '유몽인은 세속의 기이한 일과 항간의 우스갯소리까지 버리지 않고 기록함으로써, 정사가 담아내지 못한 17세기 조선 사회의 생생한 표정을 남겼다.',
-    tags: ['어우야담', '유몽인', '역주', '번역서'],
-    externalUrl: 'https://db.itkc.or.kr/',
-    linkLabel: '고전번역 자료 보기',
-    dateString: '2025-05-20',
+    linkLabel: 'KCI에서 논문 검색·열람',
+    dateString: '2025-06-01',
   },
   {
     category: '논문',
-    author: '야마다 다케시 (예시)',
-    countryOrRegion: '일본',
-    language: '일본어',
+    author: '정환국',
+    countryOrRegion: '한국',
+    language: '한국어',
     publicationYear: '2024',
-    source: '『朝鮮学報』 (샘플)',
-    title: '朝鮮後期野談集における都市空間と庶民の表象',
+    source: '『국문학연구』 제50호 (235~270쪽)',
+    title: '『동야휘집』의 이야기 변개 전모와 그 성격',
     summary:
-      '18~19세기 한양 시전(市廛)과 여항 공간이 야담집 서사 속에서 어떻게 역동적인 삶의 무대로 재현되는지 일본 내 조선학 연구 관점에서 고찰한 논문입니다.',
-    excerptText:
-      '18世紀以降の野談集においては、漢陽の市井空間が単なる背景ではなく、身分を超えた人間関係と欲望が交錯する舞台として描かれている。',
-    tags: ['일본연구', '도시공간', '여항', '동계야담'],
-    externalUrl: 'https://www.riss.kr/index.do',
-    linkLabel: '해외 학술 논문 검색',
-    dateString: '2025-03-14',
+      '이원명의 『동야휘집』에 수록된 260편 전편을 대상으로, 전대 야담집의 이야기들이 어떻게 윤색·재구성되었는지 변개의 전모와 서술 원리를 종합적으로 규명한 연구입니다.',
+    excerptText: '',
+    tags: ['동야휘집', '이원명', '변개양상', 'KCI'],
+    externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
+    linkLabel: 'KCI에서 논문 검색·열람',
+    dateString: '2024-11-01',
   },
+  {
+    category: '논문',
+    author: '이강석',
+    countryOrRegion: '한국',
+    language: '한국어',
+    publicationYear: '2024',
+    source: '『한국한문학연구』 제90집 (한국한문학회)',
+    title:
+      '『동야휘집』의 구성원리와 편찬의식에 관하여 -편찬의 구체적 원칙과 문학적 기획 의도를 중심으로-',
+    summary:
+      '조선 후기 야담의 총결산으로 평가되는 『동야휘집』의 체제와 배열 방식을 분석하여, 편찬자가 세운 구체적 수록 원칙과 문학적 기획 의도를 심층적으로 밝힌 논문입니다.',
+    excerptText: '',
+    tags: ['동야휘집', '구성원리', '편찬의식', 'KCI'],
+    externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
+    linkLabel: 'KCI에서 논문 검색·열람',
+    dateString: '2024-06-01',
+  },
+  {
+    category: '논문',
+    author: '김경회',
+    countryOrRegion: '한국',
+    language: '한국어',
+    publicationYear: '2022',
+    source: '『한국민족문화』 제82집 (부산대학교 한국민족문화연구소)',
+    title:
+      '『청구야담(靑丘野談)』에 나타난 암행어사(暗行御史)에 관한 성찰 연구 - 유의(柳誼)의 일화를 중심으로 -',
+    summary:
+      '『청구야담』에 실린 암행어사 유의의 일화를 중심으로, 조선 후기 서술자가 암행어사 제도와 지방 통치 체제의 현실에 대해 지녔던 비판적 문제의식과 제도적 성찰을 분석했습니다.',
+    excerptText: '',
+    tags: ['청구야담', '암행어사', '유의', '지방통치', 'KCI'],
+    externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
+    linkLabel: 'KCI에서 논문 검색·열람',
+    dateString: '2022-05-01',
+  },
+  {
+    category: '논문',
+    author: '남궁윤',
+    countryOrRegion: '한국',
+    language: '한국어',
+    publicationYear: '2022',
+    source: '『한국문학연구』 제49집 (동국대학교 한국문학연구소)',
+    title: '계보를 획득한 야담들과 그 서사적 특징',
+    summary:
+      '『청구야담』을 비롯한 야담 서사가 인물·가문 계보와 결합하면서 획득하는 서사적 안정성과 전승 효과를 분석하고, 계보화 전략이 야담의 문학적 성격에 미친 영향을 고찰했습니다.',
+    excerptText: '',
+    tags: ['청구야담', '가문계보', '서사특징', 'KCI'],
+    externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
+    linkLabel: 'KCI에서 논문 검색·열람',
+    dateString: '2022-04-01',
+  },
+  {
+    category: '논문',
+    author: '이강석',
+    countryOrRegion: '한국',
+    language: '영어',
+    publicationYear: '2022',
+    source: '『한문학보』 제47집 (우리한문학회)',
+    title:
+      'About the character imagery and narrative composition revealed in 「Yuksinipjeoljangweichung(六臣立節仗危忠)」 in 『Dongyahwijip(東野彙輯)』 -Focusing on the comparison with 「Yuksinjeon(六臣傳)」-',
+    summary:
+      '『동야휘집』 수록 「육신입절장위충」을 남효온의 「육신전」과 대비하여, 야담집 속에서 사육신 인물 형상과 서사 구성이 어떻게 변모·재해석되는지 영문으로 분석한 KCI 등재 논문입니다.',
+    excerptText: '',
+    tags: ['동야휘집', '육신전', '인물형상', '영문논문', 'KCI'],
+    externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
+    linkLabel: 'KCI에서 논문 검색·열람',
+    dateString: '2022-09-01',
+  },
+  {
+    category: '논문',
+    author: '오유진',
+    countryOrRegion: '한국',
+    language: '한국어',
+    publicationYear: '2021',
+    source: 'KCI 연계 학술문헌 (2021년 11월 게재)',
+    title: '토론을 활용한 어우야담 교육 방법의 모색',
+    summary:
+      '고전소설 중심의 문학교육에서 벗어나 현실 밀착성과 비판적 사유가 풍부한 유몽인의 『어우야담』을 수업에 도입하고, 4단계 토론 학습 모형을 설계·적용한 교육 연구 논문입니다.',
+    excerptText: '',
+    tags: ['어우야담', '고전문학교육', '토론수업', 'KCI'],
+    externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
+    linkLabel: 'KCI에서 논문 검색·열람',
+    dateString: '2021-11-01',
+  },
+  {
+    category: '논문',
+    author: '이지영',
+    countryOrRegion: '한국',
+    language: '한국어',
+    publicationYear: '2017',
+    source: '『한국고전연구』 제36집',
+    title: '『어우야담』 소재 귀신담의 서사 전개 양상과 의미',
+    summary:
+      '『어우야담』에 수록된 귀신담 40편 전체를 인간과 귀신의 만남 양상에 따라 6가지 유형으로 분류하고, 유몽인이 표출한 삶의 정도 지향과 사회 현실 비판·주체적 귀신 인식을 규명했습니다.',
+    excerptText: '',
+    tags: ['어우야담', '귀신담', '유몽인', '서사유형', 'KCI'],
+    externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
+    linkLabel: 'KCI에서 논문 검색·열람',
+    dateString: '2017-06-01',
+  },
+  {
+    category: '논문',
+    author: '정출헌',
+    countryOrRegion: '한국',
+    language: '한국어',
+    publicationYear: '2017',
+    source: '『한국한문학연구』 제67집 (한국한문학회)',
+    title:
+      '야담의 口演 현장과 敍事雜錄으로의 전환 -임진왜란 평민의병 諸沫의 일화를 중심으로-',
+    summary:
+      '임진왜란 평민 의병 제말의 일화를 사례로 삼아, 구전·구연되던 야담의 현장성이 어떻게 문헌 기록인 서사잡록으로 정착·전환되었는지 실증적으로 추적한 논문입니다.',
+    excerptText: '',
+    tags: ['야담구연', '서사잡록', '임진왜란', '제말', 'KCI'],
+    externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
+    linkLabel: 'KCI에서 논문 검색·열람',
+    dateString: '2017-09-01',
+  },
+]
+
+export const SAMPLE_MATERIALS = [
+  ...VERIFIED_KOREAN_YADAM_PAPERS,
   {
     category: '웹사이트',
     author: '한국고전번역원',
@@ -143,27 +228,10 @@ export const SAMPLE_MATERIALS = [
       '『어우야담』, 『청구야담』, 『동야휘집』 등 주요 한문 야담 문헌의 원문 이미지, 교감 텍스트, 국역본을 무료로 대조 열람할 수 있는 대표 디지털 아카이브입니다.',
     excerptText:
       '한문 원문과 국역문을 나란히 대조하며 이본(異本) 간 표기 차이와 인물 색인을 추적할 수 있어 야담 기초 연구의 필수 데이터베이스로 활용됩니다.',
-    tags: ['디지털아카이브', '원문DB', '동야휘집', '이본대조'],
+    tags: ['디지털아카이브', '원문DB', '이본대조'],
     externalUrl: 'https://db.itkc.or.kr/',
     linkLabel: '한국고전종합DB 바로가기',
     dateString: '2025-01-10',
-  },
-  {
-    category: '신문기사',
-    author: '인문고전 기획팀',
-    countryOrRegion: '한국',
-    language: '한국어',
-    publicationYear: '2025',
-    source: '주간 인문칼럼 (샘플)',
-    title: '조선 후기 야담의 여성 인물들: 운명을 개척한 지혜의 서사',
-    summary:
-      '수동적인 희생자에 머물지 않고 지략과 언변으로 위기를 돌파한 야담 속 여성 인물들의 사례를 대중 독자의 눈높이로 소개한 신문 기획 기사입니다.',
-    excerptText:
-      '청구야담과 계서야담에 등장하는 평민 여성과 기생 인물들은 기존 예법의 틀을 재치 있게 비틀며 당대 사회의 모순을 날카롭게 비추었다.',
-    tags: ['여성서사', '계서야담', '대중칼럼', '신문기사'],
-    externalUrl: 'https://www.kci.go.kr/kciportal/main.kci',
-    linkLabel: '관련 기사·자료 보기',
-    dateString: '2024-12-08',
   },
 ]
 

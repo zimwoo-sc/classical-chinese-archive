@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
-/* 한문학 연구 아카이브 기본 서체 및 다크 네이비 학술 서재 테마 */
+/* 조선후기 야담 문학 연구 아카이브 기본 서체 및 라이트 + 네이비 테마 */
 @layer base {
   body {
     font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-    background-color: #0b1220;
-    color: #e6ecf5;
-    color-scheme: dark;
+    background-color: #f4f7fb;
+    color: #0f172a;
+    color-scheme: light;
   }
 
   .font-serif-kr {

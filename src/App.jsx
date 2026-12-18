@@ -15,7 +15,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore'
-import { AlertCircle, Database } from 'lucide-react'
+import { AlertCircle, BookPlus, Database } from 'lucide-react'
 import Header from './components/Header'
 import ResearchSection from './components/ResearchSection'
 import IdeaSection from './components/IdeaSection'
@@ -24,6 +24,7 @@ import { ADMIN_EMAIL, auth, db, googleProvider } from './firebase'
 import {
   SAMPLE_IDEAS,
   SAMPLE_MATERIALS,
+  VERIFIED_KOREAN_YADAM_PAPERS,
   getTimestampMillis,
 } from './data/sampleData'
 
@@ -47,6 +48,7 @@ export default function App() {
 
   const [dbError, setDbError] = useState('')
   const [isSeeding, setIsSeeding] = useState(false)
+  const [isSyncingPapers, setIsSyncingPapers] = useState(false)
   const [noticeMessage, setNoticeMessage] = useState('')
   const patchedLegacyRef = useRef(false)
 
@@ -60,7 +62,6 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [noticeMessage])
 
-  // Firebase 로그인 상태 실시간 감지
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser)
@@ -69,14 +70,13 @@ export default function App() {
     return () => unsubscribe()
   }, [])
 
-  // 관리자가 아닐 때 admin 탭에 있으면 기본 탭으로 이동
   useEffect(() => {
     if (!authLoading && !isAdmin && activeTab === 'admin') {
       setActiveTab('research')
     }
   }, [authLoading, isAdmin, activeTab])
 
-  // 허용된 동료 목록 실시간 확인 (관리자는 전체 목록, 일반 로그인자는 본인 문서만 조회)
+  // 허용된 동료 목록 실시간 확인
   useEffect(() => {
     if (!user?.email) {
       setContributors([])
@@ -129,7 +129,6 @@ export default function App() {
           setMaterialsLoading(false)
           setDbError('')
 
-          // 이전 단계에서 status 없이 등록된 기존 문서가 있으면 1회 자동으로 approved 보정
           if (!patchedLegacyRef.current) {
             const legacyDocs = snapshot.docs.filter((d) => !d.data().status)
             if (legacyDocs.length > 0) {
@@ -156,7 +155,6 @@ export default function App() {
       return () => unsubscribe()
     }
 
-    // 비관리자(방문자 및 동료): 승인된 공용 자료 구독
     const approvedQuery = query(
       collection(db, 'materials'),
       where('status', '==', 'approved')
@@ -180,7 +178,6 @@ export default function App() {
       }
     )
 
-    // 로그인한 동료인 경우: 본인이 제출한 대기/반려 자료도 함께 구독
     let unsubscribeMine = () => {}
     if (user?.email) {
       const mineQuery = query(
@@ -210,7 +207,6 @@ export default function App() {
     }
   }, [isAdmin, user])
 
-  // 화면에 표시할 materials 병합 및 최신순 정렬
   const materials = useMemo(() => {
     const sourceMap = new Map()
     const baseList = isAdmin ? allAdminMaterials : [...approvedMaterials, ...myMaterials]
@@ -233,7 +229,16 @@ export default function App() {
     [materials]
   )
 
-  // Firestore ideas(아이디어·초고) 실시간 구독
+  // 아직 DB에 없는 '최근 10년 검증 한국 야담 논문' 개수 계산
+  const missingVerifiedPapers = useMemo(() => {
+    const existingTitles = new Set(
+      materials.map((m) => (m.title || '').trim().toLowerCase())
+    )
+    return VERIFIED_KOREAN_YADAM_PAPERS.filter(
+      (paper) => !existingTitles.has(paper.title.trim().toLowerCase())
+    )
+  }, [materials])
+
   useEffect(() => {
     const ideasQuery = query(
       collection(db, 'ideas'),
@@ -256,7 +261,6 @@ export default function App() {
     return () => unsubscribe()
   }, [])
 
-  // Google 팝업 로그인
   const handleLogin = async () => {
     try {
       const result = await signInWithPopup(auth, googleProvider)
@@ -264,9 +268,7 @@ export default function App() {
       if (signedInEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
         setNoticeMessage('관리자 계정으로 로그인되었습니다. 모든 자료 승인 및 제어 권한이 활성화되었습니다.')
       } else {
-        setNoticeMessage(
-          `${signedInEmail} 계정으로 로그인되었습니다.`
-        )
+        setNoticeMessage(`${signedInEmail} 계정으로 로그인되었습니다.`)
       }
     } catch (error) {
       console.error('Google 로그인 오류:', error)
@@ -302,7 +304,7 @@ export default function App() {
     setNoticeMessage('로그아웃되었습니다.')
   }
 
-  // 초기 조선후기 야담 문학 샘플 데이터를 Firestore에 채우기 (관리자 전용)
+  // 비어 있는 컬렉션에 초기 샘플 채우기
   const handleSeedSampleData = async () => {
     if (!isAdmin || isSeeding) return
 
@@ -357,7 +359,7 @@ export default function App() {
 
       if (addedCount > 0) {
         await batch.commit()
-        setNoticeMessage('조선후기 야담 문학 초기 샘플 데이터가 Firestore에 저장되었습니다.')
+        setNoticeMessage('초기 야담 아카이브 데이터가 Firestore에 저장되었습니다.')
       }
     } catch {
       setNoticeMessage('샘플 데이터 저장에 실패했습니다. Firestore 보안 규칙을 확인해 주세요.')
@@ -366,7 +368,46 @@ export default function App() {
     }
   }
 
-  // 연구성과 등록: 관리자는 즉시 승인, 허용된 동료는 검토 대기(pending)로 제출
+  // 최근 10년 KCI 검증 한국 야담 논문 9편 중 아직 없는 논문만 중복 없이 추가
+  const handleSyncVerifiedPapers = async () => {
+    if (!isAdmin || isSyncingPapers || missingVerifiedPapers.length === 0) return
+
+    setIsSyncingPapers(true)
+    try {
+      const batch = writeBatch(db)
+      missingVerifiedPapers.forEach((paper) => {
+        const docRef = doc(collection(db, 'materials'))
+        batch.set(docRef, {
+          title: paper.title,
+          category: paper.category,
+          author: paper.author,
+          countryOrRegion: paper.countryOrRegion,
+          language: paper.language,
+          publicationYear: paper.publicationYear,
+          source: paper.source,
+          summary: paper.summary,
+          excerptText: paper.excerptText,
+          tags: paper.tags,
+          externalUrl: paper.externalUrl,
+          linkLabel: paper.linkLabel,
+          status: 'approved',
+          submittedByEmail: user.email,
+          submittedByName: user.displayName || '관리자',
+          createdAt: Timestamp.fromDate(new Date(`${paper.dateString}T09:00:00Z`)),
+          updatedAt: Timestamp.fromDate(new Date(`${paper.dateString}T09:00:00Z`)),
+        })
+      })
+      await batch.commit()
+      setNoticeMessage(
+        `최근 10년 검증 한국 야담 논문 ${missingVerifiedPapers.length}편을 아카이브에 추가했습니다.`
+      )
+    } catch {
+      setNoticeMessage('논문 추가 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.')
+    } finally {
+      setIsSyncingPapers(false)
+    }
+  }
+
   const handleAddMaterial = async (payload) => {
     const nextStatus = isAdmin ? 'approved' : 'pending'
     await addDoc(collection(db, 'materials'), {
@@ -418,7 +459,6 @@ export default function App() {
     setNoticeMessage('해당 자료를 보완 요청(반려) 상태로 전환했습니다.')
   }
 
-  // 허용된 동료 연구자 추가/삭제
   const handleAddContributor = async (email, name) => {
     const emailKey = email.trim().toLowerCase()
     await setDoc(doc(db, 'contributors', emailKey), {
@@ -435,7 +475,6 @@ export default function App() {
     setNoticeMessage(`${emailKey} 계정의 업로드 권한을 해제했습니다.`)
   }
 
-  // 아이디어·초고 CRUD
   const handleAddIdea = async (payload) => {
     await addDoc(collection(db, 'ideas'), {
       ...payload,
@@ -464,8 +503,14 @@ export default function App() {
     !ideasLoading &&
     (materials.length === 0 || ideas.length === 0)
 
+  const showSyncPapersBanner =
+    isAdmin &&
+    !materialsLoading &&
+    !showSeedBanner &&
+    missingVerifiedPapers.length > 0
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#0B1220] text-[#E6ECF5]">
+    <div className="flex min-h-screen flex-col bg-[#F4F7FB] text-[#0F172A]">
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -485,7 +530,7 @@ export default function App() {
       {noticeMessage && (
         <div
           role="status"
-          className="fixed right-5 bottom-5 z-40 max-w-md rounded-xl border border-[#D4A853]/40 bg-[#152238] px-4 py-3 text-sm font-medium text-[#F8FAFC] shadow-xl"
+          className="fixed right-5 bottom-5 z-40 max-w-md rounded-xl border border-[#2B4C7E] bg-[#162B4D] px-4 py-3 text-sm font-medium text-white shadow-xl"
         >
           {noticeMessage}
         </div>
@@ -495,7 +540,7 @@ export default function App() {
         {dbError && (
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-xl border border-[#F87171]/35 bg-[#7F1D1D]/25 px-4 py-3.5 text-sm text-[#FCA5A5]"
+            className="flex items-start gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3.5 text-sm text-[#B91C1C]"
           >
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
             <p>{dbError}</p>
@@ -503,15 +548,15 @@ export default function App() {
         )}
 
         {showSeedBanner && (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#34D399]/30 bg-[#10B981]/10 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1E3A5F]/25 bg-[#EBF2FA] px-5 py-4">
             <div className="flex items-start gap-3">
-              <Database className="mt-0.5 h-5 w-5 shrink-0 text-[#34D399]" />
+              <Database className="mt-0.5 h-5 w-5 shrink-0 text-[#1E3A5F]" />
               <div>
-                <p className="text-sm font-bold text-[#ECFDF5]">
-                  비어 있는 아카이브에 ‘조선후기 야담 문학’ 샘플 데이터를 채울 수 있습니다
+                <p className="text-sm font-bold text-[#0F172A]">
+                  비어 있는 아카이브에 ‘최근 10년 한국 야담 논문 및 초기 데이터’를 채울 수 있습니다
                 </p>
-                <p className="mt-0.5 text-xs text-[#A7F3D0]/85">
-                  국내외 야담 연구 논문·저서·번역서·웹사이트·기사 샘플이 Firestore에 즉시 저장됩니다.
+                <p className="mt-0.5 text-xs text-[#334155]">
+                  KCI 등재 학술지에서 검증된 야담 논문 9편과 디지털 아카이브·초고 샘플이 Firestore에 즉시 저장됩니다.
                 </p>
               </div>
             </div>
@@ -520,10 +565,40 @@ export default function App() {
               type="button"
               onClick={handleSeedSampleData}
               disabled={isSeeding}
-              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#10B981] px-4 py-2 text-xs font-semibold text-[#052E16] shadow-xs transition hover:bg-[#34D399] disabled:opacity-60 cursor-pointer"
+              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#152A47] disabled:opacity-60 cursor-pointer"
             >
               <Database className="h-4 w-4" />
               <span>{isSeeding ? '채우는 중...' : '샘플 데이터 채우기'}</span>
+            </button>
+          </div>
+        )}
+
+        {showSyncPapersBanner && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1E3A5F]/25 bg-[#EBF2FA] px-5 py-4">
+            <div className="flex items-start gap-3">
+              <BookPlus className="mt-0.5 h-5 w-5 shrink-0 text-[#1E3A5F]" />
+              <div>
+                <p className="text-sm font-bold text-[#0F172A]">
+                  최근 10년 한국 야담 학술논문(KCI 검증) {missingVerifiedPapers.length}편을 바로 추가할 수 있습니다
+                </p>
+                <p className="mt-0.5 text-xs text-[#334155]">
+                  2017~2025년 발표된 『청구야담』·『동야휘집』·『어우야담』 KCI 등재 논문을 중복 없이 한 번에 등록합니다.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSyncVerifiedPapers}
+              disabled={isSyncingPapers}
+              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#152A47] disabled:opacity-60 cursor-pointer"
+            >
+              <BookPlus className="h-4 w-4" />
+              <span>
+                {isSyncingPapers
+                  ? '반영 중...'
+                  : `국내 야담 논문 ${missingVerifiedPapers.length}편 반영하기`}
+              </span>
             </button>
           </div>
         )}
@@ -568,8 +643,8 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-[#1E2B45] bg-[#0F172A] py-6 text-center text-xs text-[#94A3B8]">
-        <p className="font-serif-kr font-medium text-[#CBD5E1]">
+      <footer className="border-t border-[#D8E2EE] bg-white py-6 text-center text-xs text-[#475569]">
+        <p className="font-serif-kr font-semibold text-[#1E3A5F]">
           조선후기 야담 문학 연구 아카이브 · 朝鮮後期 野談文學 研究 아카이브
         </p>
         <p className="mt-1">
