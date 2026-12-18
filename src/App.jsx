@@ -28,6 +28,22 @@ import {
   getTimestampMillis,
 } from './data/sampleData'
 
+// 검증 논문 데이터를 고칠 때마다 이 값을 올리면, 옛 버전으로 저장된 문서를 동기화 버튼이 교정한다
+const VERIFIED_PAPERS_REVISION = '2026-12-18-kci'
+const VERIFIED_PAPER_FIELDS = [
+  'title',
+  'category',
+  'author',
+  'countryOrRegion',
+  'language',
+  'publicationYear',
+  'source',
+  'summary',
+  'tags',
+  'externalUrl',
+  'linkLabel',
+]
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('research')
   const [searchQuery, setSearchQuery] = useState('')
@@ -229,15 +245,28 @@ export default function App() {
     [materials]
   )
 
-  // 아직 DB에 없는 '최근 10년 검증 한국 야담 논문' 개수 계산
-  const missingVerifiedPapers = useMemo(() => {
-    const existingTitles = new Set(
-      materials.map((m) => (m.title || '').trim().toLowerCase())
-    )
-    return VERIFIED_KOREAN_YADAM_PAPERS.filter(
-      (paper) => !existingTitles.has(paper.title.trim().toLowerCase())
-    )
+  // '최근 10년 검증 한국 야담 논문' 중 DB에 없는 논문(추가)과 서지가 옛 버전인 논문(교정)
+  const { missingVerifiedPapers, outdatedVerifiedPapers } = useMemo(() => {
+    const norm = (t) => (t || '').trim().toLowerCase()
+    const byTitle = new Map(materials.map((m) => [norm(m.title), m]))
+    const missing = []
+    const outdated = []
+    VERIFIED_KOREAN_YADAM_PAPERS.forEach((paper) => {
+      const existing = [paper.title, ...(paper.legacyTitles || [])]
+        .map((t) => byTitle.get(norm(t)))
+        .find(Boolean)
+      if (!existing) {
+        missing.push(paper)
+        return
+      }
+      if (existing.verifiedRevision !== VERIFIED_PAPERS_REVISION) {
+        outdated.push({ id: existing.id, paper })
+      }
+    })
+    return { missingVerifiedPapers: missing, outdatedVerifiedPapers: outdated }
   }, [materials])
+  const verifiedPaperChangeCount =
+    missingVerifiedPapers.length + outdatedVerifiedPapers.length
 
   useEffect(() => {
     const ideasQuery = query(
@@ -368,13 +397,22 @@ export default function App() {
     }
   }
 
-  // 최근 10년 KCI 검증 한국 야담 논문 9편 중 아직 없는 논문만 중복 없이 추가
+  // 최근 10년 KCI 검증 한국 야담 논문 9편: 없는 논문은 추가, 옛 서지로 저장된 논문은 교정
   const handleSyncVerifiedPapers = async () => {
-    if (!isAdmin || isSyncingPapers || missingVerifiedPapers.length === 0) return
+    if (!isAdmin || isSyncingPapers || verifiedPaperChangeCount === 0) return
 
     setIsSyncingPapers(true)
     try {
       const batch = writeBatch(db)
+      outdatedVerifiedPapers.forEach(({ id, paper }) => {
+        const patch = Object.fromEntries(VERIFIED_PAPER_FIELDS.map((key) => [key, paper[key]]))
+        batch.update(doc(db, 'materials', id), {
+          ...patch,
+          verifiedRevision: VERIFIED_PAPERS_REVISION,
+          createdAt: Timestamp.fromDate(new Date(`${paper.dateString}T09:00:00Z`)),
+          updatedAt: serverTimestamp(),
+        })
+      })
       missingVerifiedPapers.forEach((paper) => {
         const docRef = doc(collection(db, 'materials'))
         batch.set(docRef, {
@@ -390,6 +428,7 @@ export default function App() {
           tags: paper.tags,
           externalUrl: paper.externalUrl,
           linkLabel: paper.linkLabel,
+          verifiedRevision: VERIFIED_PAPERS_REVISION,
           status: 'approved',
           submittedByEmail: user.email,
           submittedByName: user.displayName || '관리자',
@@ -399,7 +438,7 @@ export default function App() {
       })
       await batch.commit()
       setNoticeMessage(
-        `최근 10년 검증 한국 야담 논문 ${missingVerifiedPapers.length}편을 아카이브에 추가했습니다.`
+        `최근 10년 검증 한국 야담 논문을 반영했습니다. (추가 ${missingVerifiedPapers.length}편, 서지 교정 ${outdatedVerifiedPapers.length}편)`
       )
     } catch {
       setNoticeMessage('논문 추가 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.')
@@ -507,7 +546,7 @@ export default function App() {
     isAdmin &&
     !materialsLoading &&
     !showSeedBanner &&
-    missingVerifiedPapers.length > 0
+    verifiedPaperChangeCount > 0
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F4F7FB] text-[#0F172A]">
@@ -579,10 +618,12 @@ export default function App() {
               <BookPlus className="mt-0.5 h-5 w-5 shrink-0 text-[#1E3A5F]" />
               <div>
                 <p className="text-sm font-bold text-[#0F172A]">
-                  최근 10년 한국 야담 학술논문(KCI 검증) {missingVerifiedPapers.length}편을 바로 추가할 수 있습니다
+                  {missingVerifiedPapers.length > 0
+                    ? `최근 10년 한국 야담 학술논문(KCI 검증) ${missingVerifiedPapers.length}편을 바로 추가할 수 있습니다`
+                    : `저장된 야담 논문 ${outdatedVerifiedPapers.length}편의 서지 정보를 KCI 기준으로 교정할 수 있습니다`}
                 </p>
                 <p className="mt-0.5 text-xs text-[#334155]">
-                  2017~2025년 발표된 『청구야담』·『동야휘집』·『어우야담』 KCI 등재 논문을 중복 없이 한 번에 등록합니다.
+                  2017~2025년 발표된 『청구야담』·『동야휘집』·『어우야담』 KCI 등재 논문을 중복 없이 등록하고, 예전에 저장된 저자·권호·발행연월 오류를 바로잡습니다.
                 </p>
               </div>
             </div>
@@ -597,7 +638,7 @@ export default function App() {
               <span>
                 {isSyncingPapers
                   ? '반영 중...'
-                  : `국내 야담 논문 ${missingVerifiedPapers.length}편 반영하기`}
+                  : `국내 야담 논문 ${verifiedPaperChangeCount}편 반영하기`}
               </span>
             </button>
           </div>
