@@ -1,12 +1,25 @@
-import { BookOpen, Lightbulb, Lock, Search, X } from 'lucide-react'
+import {
+  BookOpen,
+  Lightbulb,
+  LogIn,
+  LogOut,
+  Search,
+  ShieldCheck,
+  UserCheck,
+  X,
+} from 'lucide-react'
 
-// 상단 헤더 컴포넌트: 사이트 제목, 탭 전환, 통합 검색창, 관리자 로그인 버튼 제공
+// 상단 헤더 컴포넌트: 사이트 제목, 탭 전환, 검색창, Google 로그인/권한 상태 표시
 export default function Header({
   activeTab,
   onTabChange,
   searchQuery,
   onSearchChange,
-  onOpenAdminModal,
+  user,
+  isAdmin,
+  authLoading,
+  onLogin,
+  onLogout,
   researchCount,
   ideaCount,
 }) {
@@ -16,10 +29,9 @@ export default function Header({
       <div className="h-1.5 w-full bg-gradient-to-r from-[#6E2319] via-[#8D3828] to-[#2C4A3E]" />
 
       <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
-        {/* 상단 줄: 제목과 관리자 로그인 버튼 */}
+        {/* 상단 줄: 제목과 Google 로그인/로그아웃 영역 */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            {/* 낙관(인장) 느낌의 학술 엠블럼 */}
             <div
               aria-hidden="true"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-2 border-[#7A271B] bg-[#7A271B] text-[#FAF7F0] shadow-xs"
@@ -36,14 +48,50 @@ export default function Header({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenAdminModal}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#D4C9B2] bg-white px-3.5 py-2 text-sm font-medium text-[#4A4238] shadow-2xs transition hover:border-[#7A271B]/50 hover:bg-[#F7F2E7] hover:text-[#7A271B] cursor-pointer"
-          >
-            <Lock className="h-4 w-4 text-[#7A271B]" />
-            <span>관리자 로그인</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {authLoading ? (
+              <span className="rounded-lg border border-[#E3DAC6] bg-white px-3.5 py-2 text-xs font-medium text-[#7A7063]">
+                로그인 상태 확인 중...
+              </span>
+            ) : user ? (
+              <>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                    isAdmin
+                      ? 'border-[#2C4A3E]/30 bg-[#EFF5F2] text-[#2C4A3E]'
+                      : 'border-[#D4C9B2] bg-[#F5F1E8] text-[#5B5246]'
+                  }`}
+                >
+                  {isAdmin ? (
+                    <ShieldCheck className="h-4 w-4 text-[#2C4A3E]" />
+                  ) : (
+                    <UserCheck className="h-4 w-4 text-[#786D5F]" />
+                  )}
+                  <span>
+                    {isAdmin ? '관리자' : '열람 전용'} ({user.email})
+                  </span>
+                </span>
+
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4C9B2] bg-white px-3.5 py-2 text-xs font-semibold text-[#4A4238] shadow-2xs transition hover:border-[#7A271B]/50 hover:bg-[#FBF2F0] hover:text-[#7A271B] cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>로그아웃</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={onLogin}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#D4C9B2] bg-white px-3.5 py-2 text-sm font-medium text-[#4A4238] shadow-2xs transition hover:border-[#7A271B]/50 hover:bg-[#F7F2E7] hover:text-[#7A271B] cursor-pointer"
+              >
+                <LogIn className="h-4 w-4 text-[#7A271B]" />
+                <span>관리자 로그인</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* 하단 줄: 탭 전환 버튼과 키워드 검색창 */}

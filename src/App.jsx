@@ -1,54 +1,261 @@
 import { useEffect, useState } from 'react'
+import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
+import {
+  Timestamp,
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore'
+import { AlertCircle, Database } from 'lucide-react'
 import Header from './components/Header'
 import ResearchSection from './components/ResearchSection'
 import IdeaSection from './components/IdeaSection'
-import AdminModal from './components/AdminModal'
-import { INITIAL_IDEAS, RESEARCH_ITEMS } from './data/sampleData'
+import { ADMIN_EMAIL, auth, db, googleProvider } from './firebase'
+import { SAMPLE_IDEAS, SAMPLE_MATERIALS } from './data/sampleData'
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('research')
   const [searchQuery, setSearchQuery] = useState('')
-  const [ideas, setIdeas] = useState(INITIAL_IDEAS)
-  const [isAdminModalOpen, setIsAdminModalOpen] = useState(false)
+
+  const [user, setUser] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
+
+  const [materials, setMaterials] = useState([])
+  const [materialsLoading, setMaterialsLoading] = useState(true)
+  const [ideas, setIdeas] = useState([])
+  const [ideasLoading, setIdeasLoading] = useState(true)
+
+  const [dbError, setDbError] = useState('')
+  const [isSeeding, setIsSeeding] = useState(false)
   const [noticeMessage, setNoticeMessage] = useState('')
 
-  // 작업 완료 알림 메시지를 3초 후 자동으로 숨김
+  // 지정된 관리자 이메일과 일치할 때만 true
+  const isAdmin = Boolean(
+    user?.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+  )
+
+  // 알림 메시지를 3.5초 후 자동으로 숨김
   useEffect(() => {
     if (!noticeMessage) return undefined
-    const timer = setTimeout(() => setNoticeMessage(''), 3000)
+    const timer = setTimeout(() => setNoticeMessage(''), 3500)
     return () => clearTimeout(timer)
   }, [noticeMessage])
 
-  const handleAddIdea = (newIdea) => {
-    const createdItem = {
-      ...newIdea,
-      id: `idea-${Date.now()}`,
-    }
-    setIdeas((prev) => [createdItem, ...prev])
-    setNoticeMessage('새 아이디어·초고가 목록에 추가되었습니다.')
-  }
+  // Firebase 로그인 상태 실시간 감지
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser)
+      setAuthLoading(false)
+    })
+    return () => unsubscribe()
+  }, [])
 
-  const handleUpdateIdea = (id, updatedFields) => {
-    setIdeas((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...updatedFields } : item))
+  // Firestore materials(연구 자료) 실시간 구독
+  useEffect(() => {
+    const materialsQuery = query(
+      collection(db, 'materials'),
+      orderBy('createdAt', 'desc')
     )
-    setNoticeMessage('아이디어·초고 수정 내용이 반영되었습니다.')
+    const unsubscribe = onSnapshot(
+      materialsQuery,
+      (snapshot) => {
+        const list = snapshot.docs.map((itemDoc) => ({
+          id: itemDoc.id,
+          ...itemDoc.data(),
+        }))
+        setMaterials(list)
+        setMaterialsLoading(false)
+        setDbError('')
+      },
+      () => {
+        setMaterialsLoading(false)
+        setDbError(
+          '데이터베이스를 불러오지 못했습니다. Firebase Firestore 보안 규칙을 확인해 주세요.'
+        )
+      }
+    )
+    return () => unsubscribe()
+  }, [])
+
+  // Firestore ideas(콘텐츠 아이디어·초고) 실시간 구독
+  useEffect(() => {
+    const ideasQuery = query(
+      collection(db, 'ideas'),
+      orderBy('updatedAt', 'desc')
+    )
+    const unsubscribe = onSnapshot(
+      ideasQuery,
+      (snapshot) => {
+        const list = snapshot.docs.map((itemDoc) => ({
+          id: itemDoc.id,
+          ...itemDoc.data(),
+        }))
+        setIdeas(list)
+        setIdeasLoading(false)
+        setDbError('')
+      },
+      () => {
+        setIdeasLoading(false)
+        setDbError(
+          '데이터베이스를 불러오지 못했습니다. Firebase Firestore 보안 규칙을 확인해 주세요.'
+        )
+      }
+    )
+    return () => unsubscribe()
+  }, [])
+
+  // Google 팝업 로그인
+  const handleLogin = async () => {
+    try {
+      const result = await signInWithPopup(auth, googleProvider)
+      const signedInEmail = result.user?.email || ''
+      if (signedInEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+        setNoticeMessage('관리자 계정으로 로그인되었습니다. 자료 작성·수정·삭제가 가능합니다.')
+      } else {
+        setNoticeMessage(
+          '일반 계정으로 로그인되었습니다. 지정된 관리자 계정만 글을 편집할 수 있습니다.'
+        )
+      }
+    } catch (error) {
+      if (error?.code === 'auth/popup-closed-by-user') return
+      if (error?.code === 'auth/unauthorized-domain') {
+        setNoticeMessage(
+          '현재 도메인이 Firebase 승인된 도메인에 등록되지 않았습니다. 설정을 확인해 주세요.'
+        )
+        return
+      }
+      setNoticeMessage('로그인 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.')
+    }
   }
 
-  const handleDeleteIdea = (id) => {
-    setIdeas((prev) => prev.filter((item) => item.id !== id))
-    setNoticeMessage('선택한 아이디어·초고가 삭제되었습니다.')
+  const handleLogout = async () => {
+    await signOut(auth)
+    setNoticeMessage('로그아웃되었습니다.')
   }
+
+  // 초기 샘플 데이터를 Firestore에 한 번에 채우기 (관리자 전용)
+  const handleSeedSampleData = async () => {
+    if (!isAdmin || isSeeding) return
+
+    setIsSeeding(true)
+    try {
+      const batch = writeBatch(db)
+      let addedCount = 0
+
+      if (materials.length === 0) {
+        SAMPLE_MATERIALS.forEach((item) => {
+          const docRef = doc(collection(db, 'materials'))
+          batch.set(docRef, {
+            title: item.title,
+            category: item.category,
+            source: item.source,
+            summary: item.summary,
+            tags: item.tags,
+            externalUrl: item.externalUrl,
+            linkLabel: item.linkLabel,
+            createdAt: Timestamp.fromDate(new Date(`${item.dateString}T09:00:00Z`)),
+          })
+          addedCount += 1
+        })
+      }
+
+      if (ideas.length === 0) {
+        SAMPLE_IDEAS.forEach((item) => {
+          const docRef = doc(collection(db, 'ideas'))
+          const timestamp = Timestamp.fromDate(new Date(`${item.dateString}T09:00:00Z`))
+          batch.set(docRef, {
+            title: item.title,
+            content: item.content,
+            category: item.category,
+            status: item.status,
+            targetAudience: item.targetAudience,
+            tags: item.tags,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          })
+          addedCount += 1
+        })
+      }
+
+      if (addedCount > 0) {
+        await batch.commit()
+        setNoticeMessage('초기 한문학 샘플 데이터가 Firestore에 저장되었습니다.')
+      }
+    } catch {
+      setNoticeMessage('샘플 데이터 저장에 실패했습니다. Firestore 보안 규칙을 확인해 주세요.')
+    } finally {
+      setIsSeeding(false)
+    }
+  }
+
+  // 연구 자료(materials) CRUD
+  const handleAddMaterial = async (payload) => {
+    await addDoc(collection(db, 'materials'), {
+      ...payload,
+      createdAt: serverTimestamp(),
+    })
+    setNoticeMessage('새 연구 자료가 저장되었습니다.')
+  }
+
+  const handleUpdateMaterial = async (id, payload) => {
+    await updateDoc(doc(db, 'materials', id), payload)
+    setNoticeMessage('연구 자료 수정 내용이 저장되었습니다.')
+  }
+
+  const handleDeleteMaterial = async (id) => {
+    await deleteDoc(doc(db, 'materials', id))
+    setNoticeMessage('연구 자료가 삭제되었습니다.')
+  }
+
+  // 콘텐츠 아이디어·초고(ideas) CRUD
+  const handleAddIdea = async (payload) => {
+    await addDoc(collection(db, 'ideas'), {
+      ...payload,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+    setNoticeMessage('새 아이디어·초고가 저장되었습니다.')
+  }
+
+  const handleUpdateIdea = async (id, payload) => {
+    await updateDoc(doc(db, 'ideas', id), {
+      ...payload,
+      updatedAt: serverTimestamp(),
+    })
+    setNoticeMessage('아이디어·초고 수정 내용이 저장되었습니다.')
+  }
+
+  const handleDeleteIdea = async (id) => {
+    await deleteDoc(doc(db, 'ideas', id))
+    setNoticeMessage('아이디어·초고가 삭제되었습니다.')
+  }
+
+  const showSeedBanner =
+    isAdmin &&
+    !materialsLoading &&
+    !ideasLoading &&
+    (materials.length === 0 || ideas.length === 0)
 
   return (
-    <div className="min-h-screen bg-[#FAF7F0] text-[#23201C] flex flex-col">
+    <div className="flex min-h-screen flex-col bg-[#FAF7F0] text-[#23201C]">
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        onOpenAdminModal={() => setIsAdminModalOpen(true)}
-        researchCount={RESEARCH_ITEMS.length}
+        user={user}
+        isAdmin={isAdmin}
+        authLoading={authLoading}
+        onLogin={handleLogin}
+        onLogout={handleLogout}
+        researchCount={materials.length}
         ideaCount={ideas.length}
       />
 
@@ -62,16 +269,61 @@ export default function App() {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 sm:px-6">
+        {/* Firestore 연결/권한 오류 안내 배너 */}
+        {dbError && (
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-[#7A271B]/30 bg-[#FBF2F0] px-4 py-3.5 text-sm text-[#7A271B]"
+          >
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+            <p>{dbError}</p>
+          </div>
+        )}
+
+        {/* 관리자 첫 접속 시 샘플 데이터 채우기 안내 배너 */}
+        {showSeedBanner && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2C4A3E]/30 bg-[#EFF5F2] px-5 py-4">
+            <div className="flex items-start gap-3">
+              <Database className="mt-0.5 h-5 w-5 shrink-0 text-[#2C4A3E]" />
+              <div>
+                <p className="text-sm font-bold text-[#1F362D]">
+                  비어 있는 아카이브에 초기 샘플 데이터를 채울 수 있습니다
+                </p>
+                <p className="mt-0.5 text-xs text-[#3C5B4E]">
+                  버튼을 한 번 누르면 한문학 논문·번역·강연 자료와 콘텐츠 아이디어 샘플이 Firestore에 저장됩니다.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSeedSampleData}
+              disabled={isSeeding}
+              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#2C4A3E] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#223B31] disabled:opacity-60 cursor-pointer"
+            >
+              <Database className="h-4 w-4" />
+              <span>{isSeeding ? '채우는 중...' : '샘플 데이터 채우기'}</span>
+            </button>
+          </div>
+        )}
+
         {activeTab === 'research' ? (
           <ResearchSection
-            items={RESEARCH_ITEMS}
+            items={materials}
+            isLoading={materialsLoading}
+            isAdmin={isAdmin}
             searchQuery={searchQuery}
             onResetSearch={() => setSearchQuery('')}
+            onAddMaterial={handleAddMaterial}
+            onUpdateMaterial={handleUpdateMaterial}
+            onDeleteMaterial={handleDeleteMaterial}
           />
         ) : (
           <IdeaSection
             ideas={ideas}
+            isLoading={ideasLoading}
+            isAdmin={isAdmin}
             searchQuery={searchQuery}
             onAddIdea={handleAddIdea}
             onUpdateIdea={handleUpdateIdea}
@@ -85,14 +337,9 @@ export default function App() {
           한문학 연구 아카이브 · 漢文學 研究 아카이브
         </p>
         <p className="mt-1">
-          고전 연구 기록과 교육·대중 콘텐츠 기획을 위한 개인 학술 서재 (샘플 미리보기)
+          고전 연구 기록과 교육·대중 콘텐츠 기획을 위한 개인 학술 서재
         </p>
       </footer>
-
-      <AdminModal
-        isOpen={isAdminModalOpen}
-        onClose={() => setIsAdminModalOpen(false)}
-      />
     </div>
   )
 }
