@@ -124,14 +124,33 @@ export default function App() {
         )
       }
     } catch (error) {
-      if (error?.code === 'auth/popup-closed-by-user') return
-      if (error?.code === 'auth/unauthorized-domain') {
+      console.error('Google 로그인 오류:', error)
+      const code = error?.code || ''
+
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return
+      }
+      if (code === 'auth/unauthorized-domain') {
         setNoticeMessage(
-          '현재 도메인이 Firebase 승인된 도메인에 등록되지 않았습니다. 설정을 확인해 주세요.'
+          '현재 도메인이 Firebase 승인된 도메인에 등록되지 않았습니다. Authentication → Settings → 승인된 도메인을 확인해 주세요.'
         )
         return
       }
-      setNoticeMessage('로그인 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.')
+      if (code === 'auth/operation-not-allowed' || code === 'auth/configuration-not-found') {
+        setNoticeMessage(
+          'Firebase 콘솔에서 Google 로그인이 아직 켜지지 않았습니다. Authentication → Sign-in method → Google 사용 설정 후 저장해 주세요.'
+        )
+        return
+      }
+      if (code === 'auth/popup-blocked') {
+        setNoticeMessage(
+          '브라우저가 로그인 팝업 창을 차단했습니다. 주소창 오른쪽의 팝업 차단을 허용한 뒤 다시 시도해 주세요.'
+        )
+        return
+      }
+      setNoticeMessage(
+        `로그인 중 문제가 발생했습니다. (${code || '원인 미상'})`
+      )
     }
   }
 
