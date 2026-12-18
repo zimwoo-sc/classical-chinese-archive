@@ -45,14 +45,28 @@ export function removeGeminiKey() {
 
 // 화면에 보여 줄 쉬운 한국어 오류
 export class GeminiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, detail = '') {
     super(message)
     this.name = 'GeminiError'
     this.status = status
+    // 원인 확인용: 오류 번호와 Google이 보낸 원문 설명
+    this.detail = detail
   }
 }
 
-function toFriendlyError(status, apiMessage) {
+// 서버 혼잡·일시 장애로 보고 자동으로 다시 시도할 오류 번호
+const RETRYABLE_STATUSES = [500, 502, 503, 504]
+const RETRY_DELAYS_MS = [2000, 5000] // 첫 요청 포함 최대 3번 시도
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+function toFriendlyError(status, apiMessage, apiStatus) {
+  const error = buildFriendlyError(status, apiMessage)
+  error.detail = `오류 ${status}${apiStatus ? ` ${apiStatus}` : ''}${apiMessage ? ` · ${apiMessage}` : ''}`
+  return error
+}
+
+function buildFriendlyError(status, apiMessage) {
   if (status === 400 || status === 401 || status === 403) {
     // 400은 키 문제 외에 요청 형식 문제일 수도 있어 원문 사유를 덧붙인다
     const keyProblem = /api key|api_key|permission|unauthenticated/i.test(apiMessage || '')
@@ -81,7 +95,9 @@ function toFriendlyError(status, apiMessage) {
   }
   if (status >= 500) {
     return new GeminiError(
-      'Gemini 서버에 일시적인 문제가 있습니다. 잠시 후 다시 시도해 주세요.',
+      status === 503
+        ? 'Gemini 서버가 지금 혼잡합니다. 자동으로 3번 시도했지만 응답을 받지 못했습니다. 몇 분 뒤 다시 시도해 주세요.'
+        : 'Gemini 서버에 문제가 있어 자동으로 3번 시도했지만 실패했습니다. 잠시 후 다시 시도하고, 계속되면 아래 오류 내용을 알려 주세요.',
       status
     )
   }
@@ -106,7 +122,8 @@ function buildPrompt({ topic, resultType, reference }) {
 }
 
 // 주제·참고 자료·결과 유형을 받아 생성된 본문 텍스트를 돌려준다
-export async function generateIdeaDraft({ topic, resultType, reference }) {
+// onRetry(시도 번호, 최대 시도 수): 자동 재시도할 때 화면에 알리기 위한 선택 콜백
+export async function generateIdeaDraft({ topic, resultType, reference, onRetry }) {
   const apiKey = getStoredGeminiKey()
   if (!apiKey) {
     throw new GeminiError(
@@ -115,32 +132,44 @@ export async function generateIdeaDraft({ topic, resultType, reference }) {
     )
   }
 
-  let response
-  try {
-    response = await fetch(ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        // 키를 주소(URL)에 붙이지 않고 헤더로 보내 브라우저 기록·로그에 남지 않게 한다
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ role: 'user', parts: [{ text: buildPrompt({ topic, resultType, reference }) }] }],
-        generationConfig: { temperature: 0.8, maxOutputTokens: 4096 },
-      }),
-    })
-  } catch {
-    throw new GeminiError('인터넷 연결 상태를 확인하고 다시 시도해 주세요.', 'NETWORK')
-  }
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: [{ role: 'user', parts: [{ text: buildPrompt({ topic, resultType, reference }) }] }],
+    generationConfig: { temperature: 0.8, maxOutputTokens: 4096 },
+  })
+  const maxAttempts = RETRY_DELAYS_MS.length + 1
 
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    throw toFriendlyError(response.status, data?.error?.message)
+  let data
+  for (let attempt = 1; ; attempt += 1) {
+    let response
+    try {
+      response = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          // 키를 주소(URL)에 붙이지 않고 헤더로 보내 브라우저 기록·로그에 남지 않게 한다
+          'x-goog-api-key': apiKey,
+        },
+        body,
+      })
+    } catch {
+      throw new GeminiError('인터넷 연결 상태를 확인하고 다시 시도해 주세요.', 'NETWORK')
+    }
+
+    data = await response.json().catch(() => ({}))
+    if (response.ok) break
+
+    if (RETRYABLE_STATUSES.includes(response.status) && attempt < maxAttempts) {
+      onRetry?.(attempt + 1, maxAttempts)
+      await wait(RETRY_DELAYS_MS[attempt - 1])
+      continue
+    }
+    throw toFriendlyError(response.status, data?.error?.message, data?.error?.status)
   }
 
   const candidate = data?.candidates?.[0]
   const text = (candidate?.content?.parts || [])
+    .filter((part) => !part.thought)
     .map((part) => part.text || '')
     .join('')
     .trim()
@@ -149,10 +178,15 @@ export async function generateIdeaDraft({ topic, resultType, reference }) {
     if (data?.promptFeedback?.blockReason || candidate?.finishReason === 'SAFETY') {
       throw new GeminiError(
         'AI가 안전 정책 때문에 답변을 만들지 않았습니다. 주제 표현을 바꿔 다시 시도해 주세요.',
-        'BLOCKED'
+        'BLOCKED',
+        `차단 사유 ${data?.promptFeedback?.blockReason || candidate?.finishReason}`
       )
     }
-    throw new GeminiError('AI가 빈 답변을 돌려주었습니다. 다시 한 번 시도해 주세요.', 'EMPTY')
+    throw new GeminiError(
+      'AI가 빈 답변을 돌려주었습니다. 다시 한 번 시도해 주세요.',
+      'EMPTY',
+      candidate?.finishReason ? `종료 사유 ${candidate.finishReason}` : ''
+    )
   }
   return text
 }

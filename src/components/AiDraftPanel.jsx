@@ -27,6 +27,8 @@ export default function AiDraftPanel({ referenceMaterials, hasGeminiKey, onOpenA
   const [isGenerating, setIsGenerating] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState('')
+  const [errorDetail, setErrorDetail] = useState('')
+  const [retryNote, setRetryNote] = useState('')
   const [draft, setDraft] = useState(null) // { title, body, resultType, reference }
 
   const reference = referenceMaterials.find((m) => m.id === referenceId) || null
@@ -34,30 +36,48 @@ export default function AiDraftPanel({ referenceMaterials, hasGeminiKey, onOpenA
   const handleGenerate = async () => {
     const trimmedTopic = topic.trim()
     if (!trimmedTopic && !reference) {
+      setErrorDetail('')
       setError('주제를 입력하거나 참고할 연구 자료를 하나 골라 주세요.')
       return
     }
     setError('')
+    setErrorDetail('')
+    setRetryNote('')
     setIsGenerating(true)
     try {
-      const text = await generateIdeaDraft({ topic: trimmedTopic, resultType, reference })
+      const text = await generateIdeaDraft({
+        topic: trimmedTopic,
+        resultType,
+        reference,
+        onRetry: (attempt, max) =>
+          setRetryNote(`서버가 혼잡해 다시 시도하는 중입니다 (${attempt}/${max})…`),
+      })
       const fallbackTitle = trimmedTopic || `${reference.title} — ${resultType}`
       const { title, body } = splitTitle(text, fallbackTitle)
       setDraft({ title, body, resultType, reference, topic: trimmedTopic })
     } catch (err) {
-      setError(err?.name === 'GeminiError' ? err.message : 'AI 생성 중 알 수 없는 문제가 발생했습니다. 다시 시도해 주세요.')
+      if (err?.name === 'GeminiError') {
+        setError(err.message)
+        setErrorDetail(err.detail || '')
+      } else {
+        setError('AI 생성 중 알 수 없는 문제가 발생했습니다. 다시 시도해 주세요.')
+        setErrorDetail(err?.message || '')
+      }
     } finally {
       setIsGenerating(false)
+      setRetryNote('')
     }
   }
 
   const handleSave = async () => {
     if (!draft?.title.trim() || !draft?.body.trim()) {
+      setErrorDetail('')
       setError('제목과 본문이 비어 있으면 저장할 수 없습니다.')
       return
     }
     setIsSaving(true)
     setError('')
+    setErrorDetail('')
     try {
       const tags = ['AI초고', draft.resultType.replace(/\s|\//g, '')]
       if (draft.reference?.tags?.[0]) tags.push(draft.reference.tags[0])
@@ -75,6 +95,7 @@ export default function AiDraftPanel({ referenceMaterials, hasGeminiKey, onOpenA
       setTopic('')
       setReferenceId('')
     } catch {
+      setErrorDetail('')
       setError('Firestore 저장 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.')
     } finally {
       setIsSaving(false)
@@ -190,11 +211,23 @@ export default function AiDraftPanel({ referenceMaterials, hasGeminiKey, onOpenA
           className="mt-4 flex items-start gap-2 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-sm font-medium text-[#B91C1C]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          {error}
+          <span>
+            {error}
+            {errorDetail && (
+              <span className="mt-1 block break-all font-mono text-xs font-normal text-[#991B1B]/80">
+                {errorDetail}
+              </span>
+            )}
+          </span>
         </p>
       )}
 
-      <div className="mt-5 flex justify-end">
+      <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+        {retryNote && (
+          <span role="status" className="text-xs font-medium text-[#1E3A5F]">
+            {retryNote}
+          </span>
+        )}
         <button
           type="button"
           onClick={handleGenerate}
